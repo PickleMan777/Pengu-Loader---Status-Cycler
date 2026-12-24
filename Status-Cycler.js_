@@ -1,0 +1,64 @@
+
+const STATUSES = [
+  "probably losing LP",
+  "1v9",
+  "don't talk to me",
+  "peak performance",
+  "SCHIZO MAXXING",
+  "meth abuse",
+  "elo terrorist",
+  "born to int"
+];
+
+const INTERVAL_MS = 4000;
+
+let interval = null;
+let previousIndex = -1;
+let updating = false;
+
+export function load() {
+  if (interval) clearInterval(interval);
+
+  const updateStatus = async () => {
+    if (updating) return;
+    updating = true;
+
+    try {
+      const res = await fetch('/lol-chat/v1/me');
+
+      if (!res.ok) return;
+
+      const me = await res.json();
+
+      if (STATUSES.length === 0) return;
+
+      let index;
+
+      do {
+        index = Math.floor(Math.random() * STATUSES.length);
+      } while (index === previousIndex && STATUSES.length > 1);
+
+      const update = await fetch('/lol-chat/v1/me', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ...me,
+          statusMessage: STATUSES[index]
+        })
+      });
+
+      if (update.ok) {
+        previousIndex = index;
+      }
+    } catch (err) {
+      console.error('[Status Rotator]', err);
+    } finally {
+      updating = false;
+    }
+  };
+
+  updateStatus();
+  interval = setInterval(updateStatus, INTERVAL_MS);
+}
